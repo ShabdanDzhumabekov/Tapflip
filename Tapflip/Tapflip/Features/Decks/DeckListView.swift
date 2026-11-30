@@ -15,6 +15,9 @@ struct DeckListView: View {
         NavigationStack {
             content
                 .navigationTitle("Колоды")
+                .navigationDestination(for: Deck.self) { deck in
+                    StudyView(deck: deck)
+                }
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
                         Button("Новая колода", systemImage: "plus", action: startCreatingDeck)
@@ -58,11 +61,13 @@ struct DeckListView: View {
     }
 
     private func row(for deck: Deck) -> some View {
-        HStack {
-            Text(deck.name)
-            Spacer()
-            Text(deck.cards.count, format: .number)
-                .foregroundStyle(.secondary)
+        NavigationLink(value: deck) {
+            HStack {
+                Text(deck.name)
+                Spacer()
+                Text(deck.cards.count, format: .number)
+                    .foregroundStyle(.secondary)
+            }
         }
         .swipeActions {
             Button("Удалить", systemImage: "trash") { deletingDeck = deck }
