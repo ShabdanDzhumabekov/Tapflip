@@ -11,6 +11,8 @@ struct StudyView: View {
     @State private var drag: CardDrag?
     @State private var isAddingCard = false
     @State private var editingCard: Card?
+    @State private var flipCount = 0
+    @State private var swipeCount = 0
 
     private static let swipeThreshold: CGFloat = 100
     private static let flyAwayDistance: CGFloat = 600
@@ -47,6 +49,8 @@ struct StudyView: View {
                 await finalizePendingRemovalAfterDelay()
             }
             .onDisappear(perform: finalizePendingRemoval)
+            .sensoryFeedback(.impact(weight: .light), trigger: flipCount)
+            .sensoryFeedback(.impact(weight: .light), trigger: swipeCount)
     }
 
     @ViewBuilder
@@ -93,6 +97,10 @@ struct StudyView: View {
                     .allowsHitTesting(isCurrent)
                     .onTapGesture { flip(card) }
                     .gesture(swipeGesture(for: card))
+                    .accessibilityHidden(!isCurrent)
+                    .accessibilityAction(named: "Перевернуть") { flip(card) }
+                    .accessibilityAction(named: "Оставить") { swipe(card, isRemoving: false) }
+                    .accessibilityAction(named: "Убрать") { swipe(card, isRemoving: true) }
             }
         }
         .aspectRatio(3 / 4, contentMode: .fit)
@@ -146,6 +154,7 @@ struct StudyView: View {
     private func flip(_ card: Card) {
         guard !isLeaving(card) else { return }
         flippedCard = flippedCard === card ? nil : card
+        flipCount += 1
     }
 
     private func swipeGesture(for card: Card) -> some Gesture {
@@ -171,6 +180,8 @@ struct StudyView: View {
     }
 
     private func swipe(_ card: Card, isRemoving: Bool) {
+        guard !isLeaving(card) else { return }
+        swipeCount += 1
         let distance = isRemoving ? Self.flyAwayDistance : -Self.flyAwayDistance
         withAnimation(.easeOut(duration: 0.2)) {
             drag = CardDrag(card: card, offset: distance, isLeaving: true)

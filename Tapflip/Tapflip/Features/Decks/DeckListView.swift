@@ -62,11 +62,8 @@ struct DeckListView: View {
 
     private func row(for deck: Deck) -> some View {
         NavigationLink(value: deck) {
-            HStack {
-                Text(deck.name)
-                Spacer()
+            LabeledContent(deck.name) {
                 Text(deck.cards.count, format: .number)
-                    .foregroundStyle(.secondary)
             }
         }
         .swipeActions {
@@ -96,7 +93,7 @@ struct DeckListView: View {
     private func createDeck() {
         let name = trimmedName(newDeckName)
         guard !name.isEmpty else { return }
-        modelContext.insert(Deck(name: name))
+        withAnimation { modelContext.insert(Deck(name: name)) }
     }
 
     private func startRenaming(_ deck: Deck) {
@@ -111,7 +108,7 @@ struct DeckListView: View {
     }
 
     private func delete(_ deck: Deck) {
-        modelContext.delete(deck)
+        withAnimation { modelContext.delete(deck) }
     }
 }
 

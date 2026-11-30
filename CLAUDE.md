@@ -13,8 +13,11 @@ hexagonal и FSD здесь не применяются.
 
     xcodebuild -project Tapflip/Tapflip.xcodeproj -scheme Tapflip \
       -destination 'platform=iOS Simulator,name=iPhone 17' \
-      -derivedDataPath .derivedData -quiet test -only-testing:TapflipTests
+      -derivedDataPath .derivedData -quiet test -parallel-testing-enabled NO \
+      -only-testing:TapflipTests
 
+- `-parallel-testing-enabled NO`: иначе xcodebuild на каждый прогон создаёт копию
+  симулятора в ~/Library/Developer/XCTestDevices и не удаляет её.
 - TapflipUITests не трогать и не запускать.
 - .derivedData/ лежит в .gitignore, чтобы сборка из терминала не мешала Xcode.
 

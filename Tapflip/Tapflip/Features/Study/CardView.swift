@@ -36,6 +36,16 @@ struct CardView: View {
             }
             .flipped(isHidden: !isFlipped, angle: isFlipped ? 0 : 180, duration: Self.flipDuration)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityDescription)
+    }
+
+    private var accessibilityDescription: String {
+        let side = isFlipped ? "Задняя сторона" : "Передняя сторона"
+        let texts = isFlipped ? [card.backText] : [card.frontText, card.exampleText]
+        let hasImage = (isFlipped ? card.backImageData : card.frontImageData) != nil
+        let parts = [side] + texts.filter { !$0.isEmpty } + (hasImage ? ["изображение"] : [])
+        return parts.joined(separator: ". ")
     }
 }
 
@@ -75,7 +85,7 @@ private struct CardSide<Content: View>: View {
                     text(.largeTitle.bold(), .title3)
                     text(.title.bold(), .body)
                     ScrollView {
-                        text(.title2.bold(), .body)
+                        text(.title3, .body)
                             .frame(maxWidth: .infinity)
                     }
                 }
@@ -92,6 +102,7 @@ private struct CardSide<Content: View>: View {
                         Self.shape.fill(Color.accentColor.opacity(0.12))
                     }
                 }
+                .overlay { Self.shape.strokeBorder(Color.primary.opacity(0.08), lineWidth: 1) }
                 .shadow(color: .black.opacity(0.15), radius: 16, y: 8)
         }
     }
