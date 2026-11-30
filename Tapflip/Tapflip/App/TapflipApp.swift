@@ -12,7 +12,8 @@ import SwiftData
 struct TapflipApp: App {
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
-            Item.self,
+            Deck.self,
+            Card.self,
         ])
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
 
@@ -25,7 +26,7 @@ struct TapflipApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            DeckListView()
         }
         .modelContainer(sharedModelContainer)
     }
