@@ -212,7 +212,7 @@ Card: frontText (String), exampleText (String), backText (String),
 2. (выполнено) Редактор и добавление карточек, только текст: слово, пример, перевод.
    В колоде временно простой список карточек.
    Готово, если карточки сохраняются и редактируются.
-3. Экран колоды: StudySession (keep, remove, append, restart) через TDD,
+3. (выполнено) Экран колоды: StudySession (keep, remove, append, restart) через TDD,
    CardView, переворот, свайпы, счётчик, конец круга, пустая колода. Временный
    список убрать. На этом этапе «Убрать» удаляет карточку сразу, без отмены.
 4. Отмена удаления: undoRemove и commitRemoval в StudySession через TDD,
