@@ -192,7 +192,7 @@ Card: frontText (String), exampleText (String), backText (String),
   круга; два remove подряд (отменить можно только последний).
 
 ## Этапы
-0. Подготовка проекта.
+0. Подготовка проекта. (выполнено)
    - Проверь `xcodebuild -version`. Если команда пишет, что ей нужен Xcode,
      остановись и попроси меня выбрать Xcode в Xcode → Settings → Locations →
      Command Line Tools.
