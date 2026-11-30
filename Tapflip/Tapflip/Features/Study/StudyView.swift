@@ -10,9 +10,11 @@ struct StudyView: View {
     @State private var flippedCard: Card?
     @State private var drag: CardDrag?
     @State private var isAddingCard = false
+    @State private var editingCard: Card?
 
     private static let swipeThreshold: CGFloat = 100
     private static let flyAwayDistance: CGFloat = 600
+    private static let undoDuration: Duration = .seconds(5)
 
     init(deck: Deck) {
         self.deck = deck
@@ -23,10 +25,13 @@ struct StudyView: View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(.systemGroupedBackground))
+            .overlay(alignment: .bottom) { undoBanner }
             .navigationTitle(deck.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .primaryAction) {
+                ToolbarItemGroup(placement: .primaryAction) {
+                    Button("Редактировать карточку", systemImage: "pencil") { editingCard = session.current }
+                        .disabled(session.current == nil)
                     Button("Новая карточка", systemImage: "plus") { isAddingCard = true }
                 }
             }
@@ -35,6 +40,13 @@ struct StudyView: View {
                     session.append(card)
                 }
             }
+            .sheet(item: $editingCard) { card in
+                CardEditorView(editing: card)
+            }
+            .task(id: session.pendingRemoval.map { ObjectIdentifier($0) }) {
+                await finalizePendingRemovalAfterDelay()
+            }
+            .onDisappear(perform: finalizePendingRemoval)
     }
 
     @ViewBuilder
@@ -46,8 +58,10 @@ struct StudyView: View {
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
             }
-            .padding(24)
-        } else if deck.cards.isEmpty {
+            .padding(.horizontal, 24)
+            .padding(.top, 16)
+            .padding(.bottom, 88)
+        } else if remainingCards.isEmpty {
             ContentUnavailableView {
                 Label("В колоде нет карточек", systemImage: "rectangle.on.rectangle.slash")
             } actions: {
@@ -58,7 +72,7 @@ struct StudyView: View {
             ContentUnavailableView {
                 Label("Круг пройден", systemImage: "checkmark.circle")
             } actions: {
-                Button("Ещё круг") { session.restart(cards: deck.cards) }
+                Button("Ещё круг", action: startNextRound)
                     .buttonStyle(.borderedProminent)
                 Button("К колодам") { dismiss() }
             }
@@ -85,6 +99,24 @@ struct StudyView: View {
     }
 
     @ViewBuilder
+    private var undoBanner: some View {
+        if session.pendingRemoval != nil {
+            HStack {
+                Text("Карточка убрана")
+                Spacer()
+                Button("Отменить", action: undoRemoval)
+                    .bold()
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 14)
+            .background(.regularMaterial, in: Capsule())
+            .padding(.horizontal, 24)
+            .padding(.bottom, 8)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+    }
+
+    @ViewBuilder
     private func swipeHint(for card: Card) -> some View {
         let offset = offset(for: card)
         if offset != 0 {
@@ -96,6 +128,10 @@ struct StudyView: View {
                 .padding(.top, 20)
                 .opacity(min(abs(offset) / Self.swipeThreshold, 1))
         }
+    }
+
+    private var remainingCards: [Card] {
+        deck.cards.filter { $0 !== session.pendingRemoval }
     }
 
     private func offset(for card: Card) -> CGFloat {
@@ -139,10 +175,15 @@ struct StudyView: View {
         withAnimation(.easeOut(duration: 0.2)) {
             drag = CardDrag(card: card, offset: distance, isLeaving: true)
         } completion: {
+            /* Undo may have been tapped while the card was flying away. */
+            guard session.current === card else {
+                drag = nil
+                return
+            }
             withAnimation(.spring(duration: 0.3)) {
+                finalizePendingRemoval()
                 if isRemoving {
                     session.remove()
-                    deleteFromDeck(card)
                 } else {
                     session.keep()
                 }
@@ -152,7 +193,28 @@ struct StudyView: View {
         }
     }
 
-    private func deleteFromDeck(_ card: Card) {
+    private func undoRemoval() {
+        withAnimation(.spring(duration: 0.3)) {
+            session.undoRemove()
+            flippedCard = nil
+        }
+    }
+
+    private func startNextRound() {
+        finalizePendingRemoval()
+        session.restart(cards: deck.cards)
+    }
+
+    private func finalizePendingRemovalAfterDelay() async {
+        guard session.pendingRemoval != nil,
+              (try? await Task.sleep(for: Self.undoDuration)) != nil
+        else { return }
+        withAnimation { finalizePendingRemoval() }
+    }
+
+    private func finalizePendingRemoval() {
+        guard let card = session.pendingRemoval else { return }
+        session.commitRemoval()
         deck.cards.removeAll { $0 === card }
         modelContext.delete(card)
     }

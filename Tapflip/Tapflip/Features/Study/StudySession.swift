@@ -3,6 +3,7 @@ import Foundation
 struct StudySession<Element> {
     private var round: [Element]
     private var currentIndex = 0
+    private var pendingRemovalIndex: Int?
 
     init(cards: [Element]) {
         var generator = SystemRandomNumberGenerator()
@@ -33,12 +34,27 @@ struct StudySession<Element> {
         round.count
     }
 
+    var pendingRemoval: Element? {
+        pendingRemovalIndex.map { round[$0] }
+    }
+
     mutating func keep() {
         currentIndex += 1
     }
 
     mutating func remove() {
+        pendingRemovalIndex = currentIndex
         currentIndex += 1
+    }
+
+    mutating func undoRemove() {
+        guard let pendingRemovalIndex else { return }
+        currentIndex = pendingRemovalIndex
+        self.pendingRemovalIndex = nil
+    }
+
+    mutating func commitRemoval() {
+        pendingRemovalIndex = nil
     }
 
     mutating func append(_ card: Element) {
@@ -53,5 +69,6 @@ struct StudySession<Element> {
     mutating func restart<Generator: RandomNumberGenerator>(cards: [Element], using generator: inout Generator) {
         round = cards.shuffled(using: &generator)
         currentIndex = 0
+        pendingRemovalIndex = nil
     }
 }

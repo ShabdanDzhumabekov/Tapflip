@@ -148,6 +148,93 @@ struct StudySessionTests {
         #expect(session.position == 1)
         #expect(session.total == 3)
     }
+
+    @Test func removedCardWaitsForCommit() {
+        var (session, order) = sessionWithKnownOrder(of: Array(1...10))
+
+        session.remove()
+
+        #expect(session.pendingRemoval == order[0])
+    }
+
+    @Test func undoRemoveReturnsRemovedCardAsCurrent() {
+        var (session, order) = sessionWithKnownOrder(of: Array(1...10))
+        session.remove()
+
+        session.undoRemove()
+
+        #expect(session.current == order[0])
+        #expect(session.pendingRemoval == nil)
+    }
+
+    @Test func undoRemoveRestoresCounter() {
+        var session = StudySession(cards: Array(1...12))
+        session.remove()
+
+        session.undoRemove()
+
+        #expect(session.position == 1)
+        #expect(session.total == 12)
+    }
+
+    @Test func undoRemoveOnLastCardResumesRound() {
+        var session = StudySession(cards: [1])
+        session.remove()
+
+        session.undoRemove()
+
+        #expect(session.current == 1)
+        #expect(!session.isRoundFinished)
+    }
+
+    @Test func commitRemovalClearsPendingRemoval() {
+        var session = StudySession(cards: Array(1...10))
+        session.remove()
+
+        session.commitRemoval()
+
+        #expect(session.pendingRemoval == nil)
+    }
+
+    @Test func undoAfterCommitKeepsCurrentCard() {
+        var (session, order) = sessionWithKnownOrder(of: Array(1...10))
+        session.remove()
+        session.commitRemoval()
+
+        session.undoRemove()
+
+        #expect(session.current == order[1])
+    }
+
+    @Test func twoRemovesInARowAllowUndoOfLastOnly() {
+        var (session, order) = sessionWithKnownOrder(of: Array(1...10))
+        session.remove()
+        session.remove()
+
+        session.undoRemove()
+
+        #expect(session.current == order[1])
+        #expect(session.position == 2)
+        #expect(session.pendingRemoval == nil)
+    }
+
+    @Test func restartClearsPendingRemoval() {
+        var session = StudySession(cards: [1, 2])
+        session.remove()
+
+        session.restart(cards: [2])
+
+        #expect(session.pendingRemoval == nil)
+    }
+
+    @Test func undoWithoutRemovalKeepsCurrentCard() {
+        var (session, order) = sessionWithKnownOrder(of: Array(1...10))
+        session.keep()
+
+        session.undoRemove()
+
+        #expect(session.current == order[1])
+    }
 }
 
 private func sessionWithKnownOrder(of cards: [Int]) -> (session: StudySession<Int>, order: [Int]) {

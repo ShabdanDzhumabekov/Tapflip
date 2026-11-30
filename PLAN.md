@@ -215,7 +215,7 @@ Card: frontText (String), exampleText (String), backText (String),
 3. (выполнено) Экран колоды: StudySession (keep, remove, append, restart) через TDD,
    CardView, переворот, свайпы, счётчик, конец круга, пустая колода. Временный
    список убрать. На этом этапе «Убрать» удаляет карточку сразу, без отмены.
-4. Отмена удаления: undoRemove и commitRemoval в StudySession через TDD,
+4. (выполнено) Отмена удаления: undoRemove и commitRemoval в StudySession через TDD,
    плашка «Карточка убрана · Отменить». Редактирование текущей карточки.
 5. Изображения: выбор, уменьшение (через TDD), показ на карточке, удаление
    изображения.
