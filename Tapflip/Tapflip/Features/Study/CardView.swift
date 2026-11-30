@@ -9,7 +9,11 @@ struct CardView: View {
 
     var body: some View {
         ZStack {
-            CardSide(imageData: card.frontImageData, isBack: false) { wordFont, detailFont in
+            CardSide(
+                imageData: card.frontImageData,
+                hasText: !card.frontText.isEmpty || !card.exampleText.isEmpty,
+                isBack: false
+            ) { wordFont, detailFont in
                 VStack(spacing: 12) {
                     if !card.frontText.isEmpty {
                         Text(card.frontText)
@@ -24,7 +28,7 @@ struct CardView: View {
             }
             .flipped(isHidden: isFlipped, angle: isFlipped ? -180 : 0, duration: Self.flipDuration)
 
-            CardSide(imageData: card.backImageData, isBack: true) { wordFont, _ in
+            CardSide(imageData: card.backImageData, hasText: !card.backText.isEmpty, isBack: true) { wordFont, _ in
                 if !card.backText.isEmpty {
                     Text(card.backText)
                         .font(wordFont)
@@ -49,6 +53,7 @@ private extension View {
 
 private struct CardSide<Content: View>: View {
     let imageData: Data?
+    let hasText: Bool
     let isBack: Bool
     @ViewBuilder let text: (_ wordFont: Font, _ detailFont: Font) -> Content
 
@@ -63,17 +68,19 @@ private struct CardSide<Content: View>: View {
                     .resizable()
                     .scaledToFit()
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .frame(maxHeight: 240)
+                    .frame(maxHeight: hasText ? 240 : .infinity)
             }
-            ViewThatFits(in: .vertical) {
-                text(.largeTitle.bold(), .title3)
-                text(.title.bold(), .body)
-                ScrollView {
-                    text(.title2.bold(), .body)
-                        .frame(maxWidth: .infinity)
+            if hasText {
+                ViewThatFits(in: .vertical) {
+                    text(.largeTitle.bold(), .title3)
+                    text(.title.bold(), .body)
+                    ScrollView {
+                        text(.title2.bold(), .body)
+                            .frame(maxWidth: .infinity)
+                    }
                 }
+                .multilineTextAlignment(.center)
             }
-            .multilineTextAlignment(.center)
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

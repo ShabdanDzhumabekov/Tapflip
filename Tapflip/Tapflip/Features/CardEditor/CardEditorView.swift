@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftData
 import SwiftUI
 
@@ -34,9 +35,11 @@ struct CardEditorView: View {
                     TextField("Слово или термин", text: $draft.frontText, axis: .vertical)
                         .focused($isFrontTextFocused)
                     TextField("Пример", text: $draft.exampleText, axis: .vertical)
+                    ImagePickerRow(imageData: $draft.frontImageData)
                 }
                 Section("Задняя сторона") {
                     TextField("Перевод или ответ", text: $draft.backText, axis: .vertical)
+                    ImagePickerRow(imageData: $draft.backImageData)
                 }
                 if isCreating {
                     Section {
@@ -84,6 +87,58 @@ struct CardEditorView: View {
             onCreate(card)
         case .editing(let card):
             draft.apply(to: card)
+        }
+    }
+}
+
+private struct ImagePickerRow: View {
+    @Binding var imageData: Data?
+
+    @State private var pickerItem: PhotosPickerItem?
+    @State private var loadErrorMessage: String?
+
+    var body: some View {
+        Group {
+            if let image = imageData.flatMap(UIImage.init(data:)) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxHeight: 200)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    Button("Убрать") { imageData = nil }
+                        .buttonStyle(.borderless)
+                }
+            } else {
+                PhotosPicker(selection: $pickerItem, matching: .images) {
+                    Label("Добавить изображение", systemImage: "photo")
+                }
+            }
+        }
+        .onChange(of: pickerItem) { _, item in
+            guard let item else { return }
+            Task { await load(item) }
+        }
+        .alert("Не удалось загрузить изображение", isPresented: isShowingLoadError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(loadErrorMessage ?? "")
+        }
+    }
+
+    private var isShowingLoadError: Binding<Bool> {
+        Binding(get: { loadErrorMessage != nil }, set: { if !$0 { loadErrorMessage = nil } })
+    }
+
+    private func load(_ item: PhotosPickerItem) async {
+        defer { pickerItem = nil }
+        do {
+            guard let pickedData = try await item.loadTransferable(type: Data.self) else {
+                throw DownscaledJPEG.Error.unreadableImage
+            }
+            imageData = try DownscaledJPEG.data(from: pickedData)
+        } catch {
+            loadErrorMessage = error.localizedDescription
         }
     }
 }
